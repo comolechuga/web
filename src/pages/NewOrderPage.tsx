@@ -7,7 +7,7 @@ import { formatClp, quoteOrder, VARIETY_LABELS } from "../format";
 import { useRouter } from "../router";
 import { MAX_QUANTITY, MIN_QUANTITY, VARIETIES, type Prices, type Variety } from "../types";
 
-/** "Book a flight": create an order after reviewing the quote. */
+/** Create an order after reviewing the quote. */
 export function NewOrderPage({ api }: { api: ApiClient }) {
   return (
     <>

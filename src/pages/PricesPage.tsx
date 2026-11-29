@@ -21,7 +21,7 @@ type State =
   | { kind: "done"; prices: Prices }
   | { kind: "error"; error: unknown };
 
-/** Public price search, the "search flights" of the airline analogy. */
+/** Public price search: works without signing in. */
 export function PricesPage({ api }: { api: ApiClient }) {
   const { search, navigate } = useRouter();
   const cityParam = new URLSearchParams(search).get("ciudad") ?? "";

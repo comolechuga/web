@@ -1,14 +1,15 @@
 # comolechuga web
 
-The single-page app at **https://comolechuga.cl**: the "existing website" of the
-comolechuga proof of concept. The PoC mirrors an airline that already has a
-website and now exposes the same capabilities to ChatGPT through an MCP server.
+The single-page app at **https://comolechuga.cl**: the existing website of the
+comolechuga proof of concept. The same capabilities are also exposed to
+ChatGPT through the [MCP server](https://github.com/comolechuga/mcp), and both
+channels use the same [API](https://github.com/comolechuga/api).
 
-| Page | Route | Airline equivalent | Auth |
-|---|---|---|---|
-| Search lettuce prices by city | `/` (`/?ciudad=Santiago`) | Search flights | Public |
-| My orders, filterable by status | `/pedidos` (`?estado=pending\|shipped\|delivered`) | My bookings | Signed in |
-| Create an order with a quote (unit price × quantity + $2.990 shipping) | `/pedidos/nuevo` | Book a flight | Signed in |
+| Page | Route | Auth |
+|---|---|---|
+| Search lettuce prices by city | `/` (`/?ciudad=Santiago`) | Public |
+| My orders, filterable by status | `/pedidos` (`?estado=pending\|shipped\|delivered`) | Signed in |
+| Create an order with a quote (unit price × quantity + $2.990 shipping) | `/pedidos/nuevo` | Signed in |
 
 Each order shows the channel that created it, from the API's `createdBy`:
 **Sitio web** when `clientId` is this SPA's client id (known at build time), and

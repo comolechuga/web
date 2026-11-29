@@ -7,7 +7,7 @@ import { formatClp, formatDateTime, STATUS_LABELS, VARIETY_LABELS } from "../for
 import { Link, useRouter } from "../router";
 import { ORDER_STATUSES, type Order, type OrderStatus } from "../types";
 
-/** "My bookings": the signed-in user's orders, from every channel. */
+/** The signed-in user's orders, from every channel. */
 export function OrdersPage({ api }: { api: ApiClient }) {
   return (
     <>
