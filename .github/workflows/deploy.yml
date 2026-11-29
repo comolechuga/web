@@ -96,8 +96,6 @@ jobs:
           gcloud storage rsync build/_app/immutable "gs://$WEB_BUCKET/_app/immutable" --recursive \
             --delete-unmatched-destination-objects \
             --cache-control="public, max-age=31536000, immutable"
-          # The React build kept its files in assets/. Remove them once.
-          gcloud storage rm --recursive "gs://$WEB_BUCKET/assets" 2>/dev/null || true
 
       - name: Smoke test
         run: |
