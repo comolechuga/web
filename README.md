@@ -121,11 +121,16 @@ Locally run only `terraform plan -var auth0_cli_login=true`. Applies happen in C
 3. `terraform apply` (SPA client, connections, grant), then read `client_id`.
 4. `npm run build` with `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`,
    `VITE_AUTH0_AUDIENCE`, `VITE_API_BASE_URL`.
-5. Upload with `gcloud storage rsync`: hashed `assets/` with
+5. Upload: hashed `assets/` with `gcloud storage rsync` and
    `Cache-Control: public, max-age=31536000, immutable`; `index.html` and the
-   other unhashed files with `Cache-Control: no-cache` so the CDN revalidates
-   them; finally delete objects from previous builds. CI cannot invalidate the
-   CDN, so cache headers do all the work.
+   other unhashed top-level files with `gcloud storage cp` and
+   `Cache-Control: no-cache` so the CDN revalidates them; finally
+   `rsync --delete-unmatched-destination-objects` on `assets/` removes hashed
+   files from previous builds. CI cannot invalidate the CDN, so cache headers
+   do all the work. `ci-web` cannot read bucket metadata, which `rsync`
+   requires for a bucket-root destination, so top-level files are copied one
+   by one and a file removed from `public/` stays in the bucket until deleted
+   by hand.
 6. Smoke test: the deployed bundle contains the new client id.
 
 ## Assets
