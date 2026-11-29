@@ -20,7 +20,7 @@ describe("createApiClient", () => {
   });
 
   it("sends the bearer token and the status filter to protected routes", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse(200, { orders: [] }));
+    const fetchImpl = vi.fn(async () => jsonResponse(200, []));
     const api = createApiClient("https://api.example", async () => "abc", fetchImpl);
 
     await expect(api.listOrders("shipped")).resolves.toEqual([]);
@@ -32,7 +32,7 @@ describe("createApiClient", () => {
 
   it("posts new orders as JSON", async () => {
     const order = { id: "o1" };
-    const fetchImpl = vi.fn(async () => jsonResponse(201, { order }));
+    const fetchImpl = vi.fn(async () => jsonResponse(201, order));
     const api = createApiClient("https://api.example", async () => "abc", fetchImpl);
     const input = { city: "Santiago", variety: "costina" as const, quantity: 2, address: "Av. Siempre Viva 742" };
 
@@ -44,15 +44,23 @@ describe("createApiClient", () => {
     expect(new Headers(init.headers).get("content-type")).toBe("application/json");
   });
 
-  it("turns error bodies into ApiError", async () => {
-    const fetchImpl = vi.fn(async () =>
-      jsonResponse(404, { error: "unknown_city", message: "Ciudad no soportada: Gotham" }),
-    );
+  it("turns FastAPI error bodies into ApiError", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(404, { detail: "Unknown city \"Gotham\"." }));
     const api = createApiClient("https://api.example", async () => "abc", fetchImpl);
 
     const error = await api.prices("Gotham").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 404, code: "unknown_city", message: "Ciudad no soportada: Gotham" });
+    expect(error).toMatchObject({ status: 404, message: 'Unknown city "Gotham".' });
+  });
+
+  it("joins validation error messages", async () => {
+    const detail = [{ loc: ["body", "quantity"], msg: "Input should be less than or equal to 50" }];
+    const fetchImpl = vi.fn(async () => jsonResponse(422, { detail }));
+    const api = createApiClient("https://api.example", async () => "abc", fetchImpl);
+    const input = { city: "Santiago", variety: "costina" as const, quantity: 51, address: "Av. Siempre Viva 742" };
+
+    const error = await api.createOrder(input).catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 422, message: "Input should be less than or equal to 50" });
   });
 
   it("reports network failures", async () => {
@@ -60,6 +68,6 @@ describe("createApiClient", () => {
       throw new TypeError("Failed to fetch");
     });
     const api = createApiClient("https://api.example", async () => "abc", fetchImpl);
-    await expect(api.cities()).rejects.toMatchObject({ status: 0, code: "network_error" });
+    await expect(api.cities()).rejects.toMatchObject({ status: 0 });
   });
 });

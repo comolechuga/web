@@ -1,15 +1,25 @@
 import type { NewOrder, Order, OrderStatus, Prices } from "./types";
 
-/** Error returned by the API, with the contract's `{ error, message }` body. */
+/** Error returned by the API. `message` is the `detail` of its error body. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    readonly code: string,
     message: string,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+/**
+ * FastAPI error body: `detail` is a string, or for validation errors (422) a
+ * list of `{ msg }`.
+ */
+function detailText(body: unknown): string | undefined {
+  const detail = (body as { detail?: unknown } | undefined)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((error: { msg?: string }) => error.msg).join("; ");
+  return undefined;
 }
 
 /** Returns an access token for the API, or throws if the user must sign in. */
@@ -38,35 +48,30 @@ export function createApiClient(
     try {
       response = await fetchImpl(`${baseUrl}${path}`, { ...rest, headers });
     } catch {
-      throw new ApiError(0, "network_error", "No pudimos conectarnos con el servidor.");
+      throw new ApiError(0, "No pudimos conectarnos con el servidor.");
     }
 
     const body: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
-      const { error, message } = (body ?? {}) as { error?: string; message?: string };
-      throw new ApiError(
-        response.status,
-        error ?? `http_${response.status}`,
-        message ?? `Error ${response.status}`,
-      );
+      throw new ApiError(response.status, detailText(body) ?? `Error ${response.status}`);
     }
     return body as T;
   }
 
   return {
     async cities() {
-      return (await request<{ cities: string[] }>("/v1/cities")).cities;
+      return request<string[]>("/v1/cities");
     },
     prices(city) {
       return request<Prices>(`/v1/prices?city=${encodeURIComponent(city)}`);
     },
     async listOrders(status) {
       const query = status ? `?status=${encodeURIComponent(status)}` : "";
-      return (await request<{ orders: Order[] }>(`/v1/orders${query}`, { auth: true })).orders;
+      return request<Order[]>(`/v1/orders${query}`, { auth: true });
     },
     async createOrder(input) {
       const body = JSON.stringify(input);
-      return (await request<{ order: Order }>("/v1/orders", { method: "POST", body, auth: true })).order;
+      return request<Order>("/v1/orders", { method: "POST", body, auth: true });
     },
   };
 }

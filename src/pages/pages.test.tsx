@@ -47,7 +47,7 @@ describe("PricesPage", () => {
     const { ApiError } = await import("../api");
     const api = fakeApi({
       prices: vi.fn(async () => {
-        throw new ApiError(404, "unknown_city", "Ciudad no soportada. Prueba con Santiago.");
+        throw new ApiError(404, "Ciudad no soportada. Prueba con Santiago.");
       }),
     });
     renderAt("/?ciudad=Gotham", <PricesPage api={api} />);
@@ -98,26 +98,26 @@ describe("NewOrderPage", () => {
 });
 
 describe("OrdersPage", () => {
-  const order = (id: string, createdBy: Order["createdBy"]): Order => ({
+  const order = (id: string, createdBy: Order["created_by"]): Order => ({
     id,
     city: "Santiago",
     variety: "costina",
     quantity: 2,
     address: "Av. Siempre Viva 742",
-    unitPrice: 1020,
-    shippingFee: 2990,
+    unit_price: 1020,
+    shipping_fee: 2990,
     total: 5030,
     currency: "CLP",
     status: "shipped",
-    createdAt: "2026-11-29T15:00:00Z",
-    createdBy,
+    created_at: "2026-11-29T15:00:00Z",
+    created_by: createdBy,
   });
 
   it("lists orders with their channel and filters by status", async () => {
     const api = fakeApi({
       listOrders: vi.fn(async () => [
-        order("a", { clientId: "test-web-client" }),
-        order("b", { clientId: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }),
+        order("a", { client_id: "test-web-client", actor: null }),
+        order("b", { client_id: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }),
       ]),
     });
     renderAt("/pedidos", <OrdersPage api={api} />);

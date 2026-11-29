@@ -69,7 +69,7 @@ export function OrderForm({ api }: { api: ApiClient }) {
   }, [loadPrices]);
 
   const prices = priceState.kind === "done" ? priceState.prices : undefined;
-  const unitPrice = prices?.prices.find((entry) => entry.variety === variety)?.unitPrice;
+  const unitPrice = prices?.prices.find((entry) => entry.variety === variety)?.unit_price;
   const validQuantity = Number.isInteger(quantity) && quantity >= MIN_QUANTITY && quantity <= MAX_QUANTITY;
   const quote = unitPrice !== undefined && validQuantity ? quoteOrder(unitPrice, quantity) : undefined;
   const trimmedAddress = address.trim();
@@ -118,7 +118,7 @@ export function OrderForm({ api }: { api: ApiClient }) {
           <legend>Variedad</legend>
           <div className="variety-options">
             {VARIETIES.map((option) => {
-              const price = prices?.prices.find((entry) => entry.variety === option)?.unitPrice;
+              const price = prices?.prices.find((entry) => entry.variety === option)?.unit_price;
               return (
                 <label key={option} className={`variety-option variety-${option}`}>
                   <input

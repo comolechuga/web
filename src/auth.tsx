@@ -58,11 +58,11 @@ export function useApi(): ApiClient {
         } catch (error) {
           const code = (error as { error?: string }).error;
           if (code && LOGIN_ERRORS.has(code)) {
-            throw new ApiError(401, "login_required", "Tu sesión expiró. Vuelve a iniciar sesión.");
+            throw new ApiError(401, "Tu sesión expiró. Vuelve a iniciar sesión.");
           }
           throw error;
         }
-        if (!token) throw new ApiError(401, "login_required", "Inicia sesión para continuar.");
+        if (!token) throw new ApiError(401, "Inicia sesión para continuar.");
         return token;
       }),
     [getAccessTokenSilently],

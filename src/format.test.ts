@@ -23,20 +23,19 @@ describe("describeChannel", () => {
   const web = "web-client";
 
   it("recognises orders created by this website", () => {
-    expect(describeChannel({ clientId: web }, web)).toMatchObject({ channel: "web", label: "Sitio web" });
+    expect(describeChannel({ client_id: web, actor: null }, web)).toMatchObject({ channel: "web", label: "Sitio web" });
   });
 
   it("recognises orders created by ChatGPT through the MCP", () => {
-    const info = describeChannel({ clientId: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }, web);
+    const info = describeChannel({ client_id: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }, web);
     expect(info).toMatchObject({ channel: "chatgpt", label: "ChatGPT vía MCP" });
   });
 
   it("treats any other actor as an AI assistant through the MCP", () => {
-    expect(describeChannel({ clientId: "mcp-obo", actor: "abc123" }, web).channel).toBe("agent");
+    expect(describeChannel({ client_id: "mcp-obo", actor: "abc123" }, web).channel).toBe("agent");
   });
 
-  it("labels unknown clients and missing data", () => {
-    expect(describeChannel({ clientId: "someone-else" }, web).channel).toBe("other");
-    expect(describeChannel(undefined, web).channel).toBe("unknown");
+  it("labels unknown clients", () => {
+    expect(describeChannel({ client_id: "someone-else", actor: null }, web).channel).toBe("other");
   });
 });

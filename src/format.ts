@@ -39,7 +39,7 @@ export function quoteOrder(unitPrice: number, quantity: number): Quote {
   return { unitPrice, quantity, subtotal, shippingFee: SHIPPING_FEE_CLP, total: subtotal + SHIPPING_FEE_CLP };
 }
 
-export type Channel = "web" | "chatgpt" | "agent" | "other" | "unknown";
+export type Channel = "web" | "chatgpt" | "agent" | "other";
 
 export interface ChannelInfo {
   channel: Channel;
@@ -52,9 +52,8 @@ export interface ChannelInfo {
  * its own client id; tokens obtained by the MCP through On-Behalf-Of token
  * exchange carry an `actor` (the original client, e.g. ChatGPT).
  */
-export function describeChannel(createdBy: Order["createdBy"], webClientId: string): ChannelInfo {
-  if (!createdBy) return { channel: "unknown", label: "Canal desconocido" };
-  const { clientId, actor } = createdBy;
+export function describeChannel(createdBy: Order["created_by"], webClientId: string): ChannelInfo {
+  const { client_id: clientId, actor } = createdBy;
   if (actor) {
     const isChatGpt = /chatgpt|openai/i.test(actor);
     return {

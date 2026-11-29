@@ -11,8 +11,8 @@ channels use the same [API](https://github.com/comolechuga/api).
 | My orders, filterable by status | `/pedidos` (`?estado=pending\|shipped\|delivered`) | Signed in |
 | Create an order with a quote (unit price × quantity + $2.990 shipping) | `/pedidos/nuevo` | Signed in |
 
-Each order shows the channel that created it, from the API's `createdBy`:
-**Sitio web** when `clientId` is this SPA's client id (known at build time), and
+Each order shows the channel that created it, from the API's `created_by`:
+**Sitio web** when `client_id` is this SPA's client id (known at build time), and
 **ChatGPT vía MCP** / **Asistente IA vía MCP** when an `actor` is present (the
 MCP's On-Behalf-Of token exchange records the original client). Orders placed
 in ChatGPT therefore show up next to the ones placed on the website.

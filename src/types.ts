@@ -1,4 +1,5 @@
-// Types from the API contract (platform/docs/contracts.md, section 8).
+// Types from the API contract (platform/docs/contracts.md, section 8). The
+// API follows FastAPI defaults, so fields are snake_case.
 
 export const VARIETIES = ["escarola", "costina", "hidroponica", "morada"] as const;
 export type Variety = (typeof VARIETIES)[number];
@@ -9,7 +10,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export interface Prices {
   city: string;
   currency: "CLP";
-  prices: { variety: Variety; unitPrice: number }[];
+  prices: { variety: Variety; unit_price: number }[];
 }
 
 export interface Order {
@@ -18,15 +19,15 @@ export interface Order {
   variety: Variety;
   quantity: number;
   address: string;
-  unitPrice: number;
-  shippingFee: number;
+  unit_price: number;
+  shipping_fee: number;
   total: number;
   currency: "CLP";
   status: OrderStatus;
-  createdAt: string;
-  createdBy?: {
-    clientId: string;
-    actor?: string;
+  created_at: string;
+  created_by: {
+    client_id: string;
+    actor: string | null;
   };
 }
 

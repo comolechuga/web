@@ -166,7 +166,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .status-delivered { background: var(--leaf-wash); color: var(--primary); }
 .channel-web { background: var(--leaf-wash); color: var(--primary); }
 .channel-chatgpt, .channel-agent { background: var(--purple-wash); color: var(--purple); }
-.channel-other, .channel-unknown { background: #eef0ec; color: var(--muted); }
+.channel-other { background: #eef0ec; color: var(--muted); }
 
 /* New order */
 .order-form { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }

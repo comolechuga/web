@@ -129,13 +129,13 @@ export function OrderCard({ order, highlighted = false }: { order: Order; highli
         <div>
           <dt>Fecha</dt>
           <dd>
-            <time dateTime={order.createdAt}>{formatDateTime(order.createdAt)}</time>
+            <time dateTime={order.created_at}>{formatDateTime(order.created_at)}</time>
           </dd>
         </div>
         <div>
           <dt>Canal</dt>
           <dd>
-            <ChannelBadge createdBy={order.createdBy} />
+            <ChannelBadge createdBy={order.created_by} />
           </dd>
         </div>
       </dl>

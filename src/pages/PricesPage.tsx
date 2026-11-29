@@ -105,7 +105,7 @@ function PriceResults({ prices }: { prices: Prices }) {
       <h2>Precios en {prices.city}</h2>
       <p className="muted">Precio por unidad. El despacho tiene un costo fijo de {formatClp(2990)}.</p>
       <ul className="price-grid">
-        {prices.prices.map(({ variety, unitPrice }) => (
+        {prices.prices.map(({ variety, unit_price: unitPrice }) => (
           <li key={variety} className={`card price-card variety-${variety}`}>
             <h3>{VARIETY_LABELS[variety]}</h3>
             <p className="muted">{VARIETY_NOTES[variety]}</p>

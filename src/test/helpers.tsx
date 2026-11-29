@@ -6,10 +6,10 @@ export const SANTIAGO: Prices = {
   city: "Santiago",
   currency: "CLP",
   prices: [
-    { variety: "escarola", unitPrice: 890 },
-    { variety: "costina", unitPrice: 1020 },
-    { variety: "hidroponica", unitPrice: 1430 },
-    { variety: "morada", unitPrice: 1650 },
+    { variety: "escarola", unit_price: 890 },
+    { variety: "costina", unit_price: 1020 },
+    { variety: "hidroponica", unit_price: 1430 },
+    { variety: "morada", unit_price: 1650 },
   ],
 };
 
