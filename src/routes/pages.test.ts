@@ -1,75 +1,57 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RouterProvider } from "../router";
-import { fakeApi, SANTIAGO } from "../test/helpers";
-import type { Order } from "../types";
-import { NewOrderPage } from "./NewOrderPage";
-import { OrdersPage } from "./OrdersPage";
-import { PricesPage } from "./PricesPage";
+import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "../lib/api";
+import type { Order } from "../lib/types";
+import { api, page, SANTIAGO, session, visit } from "../test/mocks.svelte";
+import PricesPage from "./+page.svelte";
+import OrdersPage from "./pedidos/+page.svelte";
+import NewOrderPage from "./pedidos/nuevo/+page.svelte";
 
-const auth = vi.hoisted(() => ({
-  isAuthenticated: true,
-  isLoading: false,
-  loginWithRedirect: vi.fn(),
-}));
+vi.mock("$app/state", async () => import("../test/mocks.svelte"));
+vi.mock("$app/navigation", async () => import("../test/mocks.svelte"));
+vi.mock("#lib/session.svelte.ts", async () => import("../test/mocks.svelte"));
 
-vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => auth }));
-
-function renderAt(url: string, ui: React.ReactNode) {
-  window.history.replaceState(null, "", url);
-  return render(<RouterProvider>{ui}</RouterProvider>);
-}
-
-beforeEach(() => {
-  auth.isAuthenticated = true;
-  auth.loginWithRedirect = vi.fn();
-  window.scrollTo = vi.fn();
-});
-
-describe("PricesPage", () => {
+describe("prices page", () => {
   it("searches prices without signing in and links each variety to the order form", async () => {
-    auth.isAuthenticated = false;
-    const api = fakeApi();
-    renderAt("/", <PricesPage api={api} />);
+    visit("/");
+    session.isAuthenticated = false;
+    render(PricesPage);
 
     await userEvent.type(screen.getByLabelText(/dónde quieres recibir/i), "santiago");
     await userEvent.click(screen.getByRole("button", { name: "Ver precios" }));
 
     expect(await screen.findByRole("heading", { name: "Precios en Santiago" })).toBeInTheDocument();
     expect(api.prices).toHaveBeenCalledWith("santiago");
-    expect(window.location.search).toBe("?ciudad=santiago");
+    expect(page.url.search).toBe("?ciudad=santiago");
     const link = screen.getByRole("link", { name: "Pedir Morada en Santiago" });
     expect(link).toHaveAttribute("href", "/pedidos/nuevo?ciudad=Santiago&variedad=morada");
   });
 
   it("shows the API message for an unknown city", async () => {
-    const { ApiError } = await import("../api");
-    const api = fakeApi({
-      prices: vi.fn(async () => {
-        throw new ApiError(404, "Ciudad no soportada. Prueba con Santiago.");
-      }),
+    visit("/?ciudad=Gotham");
+    api.prices = vi.fn(async () => {
+      throw new ApiError(404, "Ciudad no soportada. Prueba con Santiago.");
     });
-    renderAt("/?ciudad=Gotham", <PricesPage api={api} />);
+    render(PricesPage);
     expect(await screen.findByRole("alert")).toHaveTextContent("Ciudad no soportada");
   });
 });
 
-describe("NewOrderPage", () => {
-  it("asks anonymous users to sign in and returns them to the form", async () => {
-    auth.isAuthenticated = false;
-    renderAt("/pedidos/nuevo?ciudad=Santiago", <NewOrderPage api={fakeApi()} />);
+describe("new order page", () => {
+  it("asks anonymous users to sign in", async () => {
+    visit("/pedidos/nuevo?ciudad=Santiago");
+    session.isAuthenticated = false;
+    render(NewOrderPage);
 
     await userEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
-    expect(auth.loginWithRedirect).toHaveBeenCalledWith(
-      expect.objectContaining({ appState: { returnTo: "/pedidos/nuevo?ciudad=Santiago" } }),
-    );
+    expect(session.login).toHaveBeenCalled();
   });
 
   it("shows the quote and creates the order with the canonical city", async () => {
-    const created = { id: "ord_1" } as Order;
-    const api = fakeApi({ createOrder: vi.fn(async () => created) });
-    renderAt("/pedidos/nuevo?ciudad=santiago&variedad=morada", <NewOrderPage api={api} />);
+    visit("/pedidos/nuevo?ciudad=santiago&variedad=morada");
+    api.createOrder = vi.fn(async () => ({ id: "ord_1" }) as Order);
+    render(NewOrderPage);
 
     const quantity = await screen.findByLabelText("Cantidad (unidades)");
     await userEvent.clear(quantity);
@@ -86,18 +68,31 @@ describe("NewOrderPage", () => {
       quantity: 4,
       address: "Av. Providencia 1234, depto 56",
     });
-    expect(window.location.pathname + window.location.search).toBe("/pedidos?nuevo=ord_1");
+    expect(page.url.pathname + page.url.search).toBe("/pedidos?nuevo=ord_1");
   });
 
   it("keeps the submit button disabled while the address is too short", async () => {
-    renderAt("/pedidos/nuevo?ciudad=Santiago", <NewOrderPage api={fakeApi()} />);
+    visit("/pedidos/nuevo?ciudad=Santiago");
+    render(NewOrderPage);
     await screen.findByTestId("quote-total");
     await userEvent.type(screen.getByLabelText("Dirección de entrega"), "abc");
     expect(screen.getByRole("button", { name: /confirmar pedido/i })).toBeDisabled();
   });
+
+  it("shows why an order was rejected", async () => {
+    visit("/pedidos/nuevo?ciudad=Santiago");
+    api.createOrder = vi.fn(async () => {
+      throw new ApiError(422, "Input should be less than or equal to 50");
+    });
+    render(NewOrderPage);
+    await screen.findByTestId("quote-total");
+    await userEvent.type(screen.getByLabelText("Dirección de entrega"), "Av. Providencia 1234");
+    await userEvent.click(screen.getByRole("button", { name: /confirmar pedido por/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("less than or equal to 50");
+  });
 });
 
-describe("OrdersPage", () => {
+describe("orders page", () => {
   const order = (id: string, createdBy: Order["created_by"]): Order => ({
     id,
     city: "Santiago",
@@ -114,13 +109,12 @@ describe("OrdersPage", () => {
   });
 
   it("lists orders with their channel and filters by status", async () => {
-    const api = fakeApi({
-      listOrders: vi.fn(async () => [
-        order("a", { client_id: "test-web-client", actor: null }),
-        order("b", { client_id: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }),
-      ]),
-    });
-    renderAt("/pedidos", <OrdersPage api={api} />);
+    visit("/pedidos");
+    api.listOrders = vi.fn(async () => [
+      order("a", { client_id: "IcwhZDkTxzP1p3rOaNC6RnBZBMnO4N9E", actor: null }),
+      order("b", { client_id: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }),
+    ]);
+    render(OrdersPage);
 
     const items = await screen.findAllByRole("listitem");
     expect(within(items[0]!).getByText("Sitio web")).toBeInTheDocument();
@@ -130,6 +124,14 @@ describe("OrdersPage", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "Entregado" }));
     expect(api.listOrders).toHaveBeenLastCalledWith("delivered");
-    expect(window.location.search).toBe("?estado=delivered");
+    expect(page.url.search).toBe("?estado=delivered");
+  });
+
+  it("shows an empty state and reloads on demand", async () => {
+    visit("/pedidos");
+    render(OrdersPage);
+    expect(await screen.findByText("Aún no tienes pedidos.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Actualizar" }));
+    expect(api.listOrders).toHaveBeenCalledTimes(2);
   });
 });

@@ -34,7 +34,7 @@ jobs:
 
       - name: Test
         run: |
-          npm run typecheck
+          npm run check
           npm test
 
       - uses: google-github-actions/auth@v3
@@ -63,41 +63,49 @@ jobs:
 
       - name: Build
         env:
-          VITE_AUTH0_DOMAIN: ${{ env.AUTH0_DOMAIN }}
-          VITE_AUTH0_CLIENT_ID: ${{ env.CLIENT_ID }}
-          VITE_AUTH0_AUDIENCE: ${{ env.API_AUDIENCE }}
-          VITE_API_BASE_URL: ${{ env.API_BASE_URL }}
-          VITE_API_DOCS_CLIENT_ID: ${{ env.API_DOCS_CLIENT_ID }}
+          PUBLIC_AUTH0_DOMAIN: ${{ env.AUTH0_DOMAIN }}
+          PUBLIC_AUTH0_CLIENT_ID: ${{ env.CLIENT_ID }}
+          PUBLIC_AUTH0_AUDIENCE: ${{ env.API_AUDIENCE }}
+          PUBLIC_API_BASE_URL: ${{ env.API_BASE_URL }}
+          PUBLIC_API_DOCS_CLIENT_ID: ${{ env.API_DOCS_CLIENT_ID }}
         run: npm run build
 
-      # Hashed assets first (immutable), then the unhashed top-level files
+      # Hashed files first (immutable), then the unhashed top-level files
       # including index.html (no-cache, so the CDN revalidates them), then
-      # remove hashed assets from previous builds. The CI account has object
+      # remove hashed files from previous builds. The CI account has object
       # rights only: it cannot invalidate the CDN (cache headers do all the
       # work) nor read bucket metadata, which rsync needs for a bucket-root
       # destination, so top-level files are copied one by one. Root-level
-      # files removed from public/ are not deleted automatically.
+      # files removed from static/ are not deleted automatically.
       - name: Upload to the web bucket
         run: |
-          gcloud storage rsync dist/assets "gs://$WEB_BUCKET/assets" --recursive \
+          gcloud storage rsync build/_app/immutable "gs://$WEB_BUCKET/_app/immutable" --recursive \
             --cache-control="public, max-age=31536000, immutable"
-          for file in dist/*; do
+          gcloud storage cp build/_app/version.json "gs://$WEB_BUCKET/_app/version.json" \
+            --cache-control="no-cache"
+          for file in build/*; do
             [ -f "$file" ] || continue
             name=$(basename "$file")
             case "$name" in index.html | manifest.webmanifest) continue ;; esac
             gcloud storage cp "$file" "gs://$WEB_BUCKET/$name" --cache-control="no-cache"
           done
-          gcloud storage cp dist/manifest.webmanifest "gs://$WEB_BUCKET/manifest.webmanifest" \
+          gcloud storage cp build/manifest.webmanifest "gs://$WEB_BUCKET/manifest.webmanifest" \
             --cache-control="no-cache" --content-type="application/manifest+json"
-          gcloud storage cp dist/index.html "gs://$WEB_BUCKET/index.html" \
+          gcloud storage cp build/index.html "gs://$WEB_BUCKET/index.html" \
             --cache-control="no-cache" --content-type="text/html; charset=utf-8"
-          gcloud storage rsync dist/assets "gs://$WEB_BUCKET/assets" --recursive \
+          gcloud storage rsync build/_app/immutable "gs://$WEB_BUCKET/_app/immutable" --recursive \
             --delete-unmatched-destination-objects \
             --cache-control="public, max-age=31536000, immutable"
+          # The React build kept its files in assets/. Remove them once.
+          gcloud storage rm --recursive "gs://$WEB_BUCKET/assets" 2>/dev/null || true
 
       - name: Smoke test
         run: |
           curl -fsS -o /dev/null -w "index.html %{http_code}\n" https://comolechuga.cl/
-          asset=$(curl -fsS https://comolechuga.cl/ | grep -o '/assets/index-[^"]*\.js' | head -1)
-          curl -fsS "https://comolechuga.cl$asset" | grep -q "$CLIENT_ID"
-          echo "Deployed bundle $asset uses client $CLIENT_ID"
+          # The client id is inlined in one of the immutable chunks.
+          found=""
+          for chunk in $(curl -fsS https://comolechuga.cl/ | grep -o '/_app/immutable/[^"]*\.js' | sort -u); do
+            if curl -fsS "https://comolechuga.cl$chunk" | grep -q "$CLIENT_ID"; then found=$chunk; break; fi
+          done
+          [ -n "$found" ] || { echo "No deployed chunk uses client $CLIENT_ID"; exit 1; }
+          echo "Deployed chunk $found uses client $CLIENT_ID"
