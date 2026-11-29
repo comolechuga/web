@@ -1,0 +1,91 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AUTH0_DOMAIN: comolechuga-dev.us.auth0.com
+  API_BASE_URL: https://api.comolechuga.cl
+  API_AUDIENCE: https://api.comolechuga.cl
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: |
+          npm run typecheck
+          npm test
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1087378544843/locations/global/workloadIdentityPools/github/providers/github
+          service_account: ci-web@lettuce-mcp.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.9
+          terraform_wrapper: false
+
+      - name: Terraform apply (Auth0 SPA client and grant)
+        working-directory: infra
+        env:
+          AUTH0_CLIENT_ID: ${{ secrets.AUTH0_CLIENT_ID }}
+          AUTH0_CLIENT_SECRET: ${{ secrets.AUTH0_CLIENT_SECRET }}
+        run: |
+          terraform init -input=false
+          terraform apply -auto-approve -input=false
+          echo "CLIENT_ID=$(terraform output -raw client_id)" >> "$GITHUB_ENV"
+          echo "WEB_BUCKET=$(terraform output -raw web_bucket)" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          VITE_AUTH0_DOMAIN: ${{ env.AUTH0_DOMAIN }}
+          VITE_AUTH0_CLIENT_ID: ${{ env.CLIENT_ID }}
+          VITE_AUTH0_AUDIENCE: ${{ env.API_AUDIENCE }}
+          VITE_API_BASE_URL: ${{ env.API_BASE_URL }}
+        run: npm run build
+
+      # Hashed assets first (immutable), then the unhashed files including
+      # index.html (no-cache, so the CDN revalidates them), then remove hashed
+      # assets from previous builds. The CI account cannot invalidate the CDN,
+      # so cache headers do all the work.
+      - name: Upload to the web bucket
+        run: |
+          gcloud storage rsync dist/assets "gs://$WEB_BUCKET/assets" --recursive \
+            --cache-control="public, max-age=31536000, immutable"
+          gcloud storage rsync dist "gs://$WEB_BUCKET" --recursive \
+            --exclude='^assets/.*' --delete-unmatched-destination-objects \
+            --cache-control="no-cache"
+          gcloud storage rsync dist/assets "gs://$WEB_BUCKET/assets" --recursive \
+            --delete-unmatched-destination-objects \
+            --cache-control="public, max-age=31536000, immutable"
+
+      - name: Smoke test
+        run: |
+          curl -fsS -o /dev/null -w "index.html %{http_code}\n" https://comolechuga.cl/
+          asset=$(curl -fsS https://comolechuga.cl/ | grep -o '/assets/index-[^"]*\.js' | head -1)
+          curl -fsS "https://comolechuga.cl$asset" | grep -q "$CLIENT_ID"
+          echo "Deployed bundle $asset uses client $CLIENT_ID"
