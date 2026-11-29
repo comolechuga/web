@@ -12,8 +12,9 @@ channels use the same [API](https://github.com/comolechuga/api).
 | Create an order with a quote (unit price × quantity + $2.990 shipping) | `/pedidos/nuevo` | Signed in |
 
 Each order shows the channel that created it, from the API's `created_by`:
-**Sitio web** when `client_id` is this SPA's client id (known at build time), and
-**ChatGPT vía MCP** / **Asistente IA vía MCP** when an `actor` is present (the
+**Sitio web** when `client_id` is this SPA's client id (known at build time),
+**Documentación de la API** when it is the client of the API's Swagger UI at
+`https://api.comolechuga.cl/docs`, and **ChatGPT vía MCP** / **Asistente IA vía MCP** when an `actor` is present (the
 MCP's On-Behalf-Of token exchange records the original client). Orders placed
 in ChatGPT therefore show up next to the ones placed on the website.
 
@@ -121,7 +122,8 @@ Locally run only `terraform plan -var auth0_cli_login=true`. Applies happen in C
    (only rights: object admin on the web bucket, state access).
 3. `terraform apply` (SPA client, connections, grant), then read `client_id`.
 4. `npm run build` with `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`,
-   `VITE_AUTH0_AUDIENCE`, `VITE_API_BASE_URL`.
+   `VITE_AUTH0_AUDIENCE`, `VITE_API_BASE_URL` and `VITE_API_DOCS_CLIENT_ID`
+   (read from the api repo's Terraform state).
 5. Upload: hashed `assets/` with `gcloud storage rsync` and
    `Cache-Control: public, max-age=31536000, immutable`; `index.html` and the
    other unhashed top-level files with `gcloud storage cp` and

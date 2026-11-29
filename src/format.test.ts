@@ -20,22 +20,30 @@ describe("formatClp", () => {
 });
 
 describe("describeChannel", () => {
-  const web = "web-client";
+  const clients = { web: "web-client", apiDocs: "docs-client" };
+  const web = clients.web;
 
   it("recognises orders created by this website", () => {
-    expect(describeChannel({ client_id: web, actor: null }, web)).toMatchObject({ channel: "web", label: "Sitio web" });
+    expect(describeChannel({ client_id: web, actor: null }, clients)).toMatchObject({ channel: "web", label: "Sitio web" });
   });
 
   it("recognises orders created by ChatGPT through the MCP", () => {
-    const info = describeChannel({ client_id: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }, web);
+    const info = describeChannel({ client_id: "mcp-obo", actor: "https://chatgpt.com/oauth/client.json" }, clients);
     expect(info).toMatchObject({ channel: "chatgpt", label: "ChatGPT vía MCP" });
   });
 
   it("treats any other actor as an AI assistant through the MCP", () => {
-    expect(describeChannel({ client_id: "mcp-obo", actor: "abc123" }, web).channel).toBe("agent");
+    expect(describeChannel({ client_id: "mcp-obo", actor: "abc123" }, clients).channel).toBe("agent");
+  });
+
+  it("recognises orders created from the API's Swagger UI", () => {
+    expect(describeChannel({ client_id: "docs-client", actor: null }, clients)).toMatchObject({
+      channel: "docs",
+      label: "Documentación de la API",
+    });
   });
 
   it("labels unknown clients", () => {
-    expect(describeChannel({ client_id: "someone-else", actor: null }, web).channel).toBe("other");
+    expect(describeChannel({ client_id: "someone-else", actor: null }, clients).channel).toBe("other");
   });
 });

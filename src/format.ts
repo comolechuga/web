@@ -39,7 +39,7 @@ export function quoteOrder(unitPrice: number, quantity: number): Quote {
   return { unitPrice, quantity, subtotal, shippingFee: SHIPPING_FEE_CLP, total: subtotal + SHIPPING_FEE_CLP };
 }
 
-export type Channel = "web" | "chatgpt" | "agent" | "other";
+export type Channel = "web" | "docs" | "chatgpt" | "agent" | "other";
 
 export interface ChannelInfo {
   channel: Channel;
@@ -50,9 +50,13 @@ export interface ChannelInfo {
 /**
  * Describes which channel created an order. Tokens issued to this SPA carry
  * its own client id; tokens obtained by the MCP through On-Behalf-Of token
- * exchange carry an `actor` (the original client, e.g. ChatGPT).
+ * exchange carry an `actor` (the original client, e.g. ChatGPT). Orders placed
+ * from the API's Swagger UI carry its client id.
  */
-export function describeChannel(createdBy: Order["created_by"], webClientId: string): ChannelInfo {
+export function describeChannel(
+  createdBy: Order["created_by"],
+  clients: { web: string; apiDocs: string },
+): ChannelInfo {
   const { client_id: clientId, actor } = createdBy;
   if (actor) {
     const isChatGpt = /chatgpt|openai/i.test(actor);
@@ -62,8 +66,11 @@ export function describeChannel(createdBy: Order["created_by"], webClientId: str
       detail: `Actor: ${actor} · Cliente: ${clientId}`,
     };
   }
-  if (webClientId && clientId === webClientId) {
+  if (clients.web && clientId === clients.web) {
     return { channel: "web", label: "Sitio web", detail: `Cliente: ${clientId}` };
+  }
+  if (clients.apiDocs && clientId === clients.apiDocs) {
+    return { channel: "docs", label: "Documentación de la API", detail: `Cliente: ${clientId}` };
   }
   return { channel: "other", label: "Otra aplicación", detail: `Cliente: ${clientId}` };
 }

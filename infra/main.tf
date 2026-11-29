@@ -6,6 +6,15 @@ data "terraform_remote_state" "platform" {
   }
 }
 
+# The api repo owns the Swagger UI client; its id labels orders placed there.
+data "terraform_remote_state" "api" {
+  backend = "gcs"
+  config = {
+    bucket = "lettuce-mcp-tfstate"
+    prefix = "api"
+  }
+}
+
 locals {
   web_origin   = "https://${data.terraform_remote_state.platform.outputs.hosts.web}"
   origins      = [local.web_origin, var.local_dev_origin]
