@@ -1,6 +1,6 @@
 // Build-time settings, inlined into the bundle. None of them are secrets: SPA
-// client ids are public by design. `.env` holds the production values; CI
-// sets them from the Terraform outputs (infra/), the source of truth.
+// client ids are public by design. Locally they come from `.env` (git-ignored,
+// see .env.example); CI sets them from the Terraform outputs (infra/).
 import { defineEnvVars } from "@sveltejs/kit/env";
 
 const buildTimePublic = { public: true, static: true } as const;

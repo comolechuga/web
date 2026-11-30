@@ -78,13 +78,19 @@ Requires Node.js 24.
 
 ```sh
 npm install
+cp .env.example .env
+# Fill in the two public client ids:
+terraform -chdir=infra init
+terraform -chdir=infra output -raw client_id            # PUBLIC_AUTH0_CLIENT_ID
+terraform -chdir=infra output -raw api_docs_client_id   # PUBLIC_API_DOCS_CLIENT_ID
 npm run dev    # http://localhost:5173
 ```
 
-`.env` holds the production public settings (Auth0 domain, SPA client id,
-API URL, docs client id), so no setup is needed. They are declared in
-`src/env.ts` and inlined at build time; CI sets them from the Terraform
-outputs. The dev server runs on `http://localhost:5173` (strict port) and
+The variables are declared in `src/env.ts` and inlined at build time; CI sets
+them from the Terraform outputs. `.env` is git-ignored: the values are public,
+but a secret added there by mistake must never be committed.
+
+The dev server runs on `http://localhost:5173` (strict port) and
 talks to the production API, whose CORS policy allows that origin. The Auth0
 client lists `http://localhost:5173` as a callback, logout URL and web origin,
 so login works locally too. Localhost is not a "verifiable" first-party

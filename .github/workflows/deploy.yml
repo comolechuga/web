@@ -33,6 +33,13 @@ jobs:
         run: npm ci
 
       - name: Test
+        # The tests mock these; SvelteKit only needs them to be set.
+        env:
+          PUBLIC_AUTH0_DOMAIN: ${{ env.AUTH0_DOMAIN }}
+          PUBLIC_AUTH0_CLIENT_ID: test-client
+          PUBLIC_AUTH0_AUDIENCE: ${{ env.API_AUDIENCE }}
+          PUBLIC_API_BASE_URL: ${{ env.API_BASE_URL }}
+          PUBLIC_API_DOCS_CLIENT_ID: test-docs-client
         run: |
           npm run check
           npm test
